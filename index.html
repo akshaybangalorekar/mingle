@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#08080c" />
+<title>Mingle — never run out of things to say</title>
+<style>
+  :root{
+    --bg:#08080c; --surface:#14141c; --surface2:#1c1c27; --line:#2a2a38;
+    --text:#f6f6f8; --muted:#9c9cad; --accent:#ff4d5e; --accent2:#ff9a3d;
+    --economy:#f2b544; --fun:#ff6b8a; --sports:#3ecfa4; --local:#6aa9ff; --other:#c08cff;
+    --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(130% 70% at 50% -10%, #241426 0%, #08080c 55%);
+    color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overflow:hidden; overscroll-behavior:none;
+  }
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:520px;margin:0 auto;position:relative;}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;}
+  .brand{display:flex;align-items:baseline;gap:8px;}
+  .brand b{font-size:22px;letter-spacing:-.5px;
+    background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .brand span{font-size:11px;color:var(--muted);letter-spacing:.02em;}
+  .hdr-right{margin-left:auto;display:flex;gap:8px;}
+  .icon-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+    color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0;}
+  .icon-btn:active{transform:scale(.94);}
+  .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+
+  /* ---------- views ---------- */
+  .view{flex:1;display:none;flex-direction:column;min-height:0;}
+  .view.on{display:flex;}
+  .scroll{overflow-y:auto;padding:0 16px 20px;-webkit-overflow-scrolling:touch;}
+
+  /* ---------- home ---------- */
+  .greet{padding:6px 16px 12px;}
+  .greet h1{margin:0 0 4px;font-size:24px;letter-spacing:-.6px;line-height:1.2;}
+  .greet p{margin:0;color:var(--muted);font-size:13.5px;}
+  .sect{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 0 10px;}
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .cat{position:relative;border-radius:18px;padding:52px 14px 14px;min-height:130px;display:flex;flex-direction:column;
+    justify-content:flex-end;border:1px solid var(--line);background:var(--surface);cursor:pointer;overflow:hidden;text-align:left;}
+  .cat:active{transform:scale(.975);}
+  .cat .wash{position:absolute;inset:0;opacity:.22;}
+  .cat .mono{position:absolute;top:11px;left:13px;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+    font-size:12px;font-weight:700;color:#08080c;}
+  .cat h3{position:relative;margin:0;font-size:14.5px;line-height:1.25;letter-spacing:-.2px;}
+  .cat p{position:relative;margin:3px 0 0;font-size:11.5px;color:var(--muted);line-height:1.35;}
+
+  /* ---------- audience chips ---------- */
+  .chips{display:flex;gap:7px;padding:2px 16px 10px;overflow-x:auto;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+
+  /* who you're meeting */
+  .person-row{padding:0 16px 8px;display:flex;}
+  .person-pill{display:flex;align-items:center;gap:8px;border:1px dashed #3a3a4a;background:transparent;color:var(--muted);
+    border-radius:12px;padding:8px 12px;font-size:12.5px;font-family:inherit;cursor:pointer;max-width:100%;overflow:hidden;}
+  .person-pill svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;flex:0 0 auto;}
+  .person-pill.set{border-style:solid;border-color:#4d3a55;color:var(--text);
+    background:linear-gradient(92deg,rgba(255,77,94,.18),rgba(255,154,61,.12));}
+  .person-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .person-pill b{font-weight:600;}
+  .badge{font-size:9px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;color:#08080c;
+    background:linear-gradient(92deg,var(--accent),var(--accent2));padding:2px 6px;border-radius:5px;margin-left:7px;}
+  .p-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;}
+  .p-chip{border:1px solid var(--line);background:#0c0c12;color:var(--muted);border-radius:999px;
+    padding:6px 11px;font-size:12px;font-family:inherit;cursor:pointer;}
+  .p-chip.on{border-color:var(--accent);color:var(--text);background:rgba(255,77,94,.13);}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+    border-radius:999px;padding:7px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;}
+  .chip.on{background:var(--text);color:#08080c;border-color:var(--text);font-weight:600;}
+
+  /* ---------- deck ---------- */
+  .deckbar{display:flex;align-items:center;gap:10px;padding:0 16px 8px;}
+  .deckbar .ttl{font-size:15px;font-weight:600;letter-spacing:-.2px;}
+  .deckbar .count{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .back{width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);
+    display:grid;place-items:center;cursor:pointer;padding:0;}
+  .back svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+  .deck{position:relative;flex:1;margin:0 16px;min-height:0;}
+  .card{position:absolute;inset:0;border-radius:var(--radius);padding:20px 20px 18px;
+    background:linear-gradient(165deg,#20202c 0%,#111119 70%);
+    border:1px solid #32323f;box-shadow:0 20px 46px rgba(0,0,0,.55);
+    display:flex;flex-direction:column;will-change:transform;overflow:hidden;}
+  .card.top{touch-action:none;cursor:grab;}
+  .card.top:active{cursor:grabbing;}
+  .card::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:22px 22px 0 0;}
+  .card[data-theme="economy"]::after{background:var(--economy);}
+  .card[data-theme="fun"]::after{background:var(--fun);}
+  .card[data-theme="sports"]::after{background:var(--sports);}
+  .card[data-theme="local"]::after{background:var(--local);}
+  .card[data-theme="other"]::after{background:var(--other);}
+
+  .theme{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted);font-weight:600;}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block;}
+  .card .body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;}
+  .card h2{margin:0 0 10px;font-size:23px;line-height:1.22;letter-spacing:-.6px;}
+  .say{font-size:15px;line-height:1.5;color:#e3e3ea;margin:0 0 14px;}
+  .say::before{content:"“";color:var(--muted);}
+  .say::after{content:"”";color:var(--muted);}
+  .fu{margin:0;padding:13px 0 0;border-top:1px solid #2b2b38;list-style:none;}
+  .fu li{font-size:12.8px;line-height:1.45;color:var(--muted);padding-left:14px;position:relative;margin-bottom:6px;}
+  .fu li:last-child{margin-bottom:0;}
+  .fu li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#4a4a5c;}
+
+  .stamp{position:absolute;top:22px;padding:6px 12px;border-radius:9px;font-size:13px;font-weight:800;letter-spacing:.1em;
+    opacity:0;border:2.5px solid;transform:rotate(-8deg);pointer-events:none;}
+  .stamp.keep{right:18px;color:#3ecfa4;border-color:#3ecfa4;transform:rotate(8deg);}
+  .stamp.skip{left:18px;color:#ff6b7d;border-color:#ff6b7d;}
+
+  .controls{display:flex;align-items:center;justify-content:center;gap:22px;padding:16px 0 10px;}
+  .rbtn{width:58px;height:58px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);
+    display:grid;place-items:center;cursor:pointer;padding:0;color:var(--text);}
+  .rbtn:active{transform:scale(.92);}
+  .rbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;}
+  .rbtn.skip{color:#ff6b7d;}
+  .rbtn.keep{color:#3ecfa4;width:66px;height:66px;}
+  .hint{text-align:center;font-size:11px;color:#5f5f70;padding-bottom:6px;}
+
+  .empty{margin:auto;text-align:center;padding:26px;border:1px dashed var(--line);border-radius:var(--radius);}
+  .empty h3{margin:0 0 6px;font-size:17px;}
+  .empty p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5;}
+  .btn{border:none;border-radius:13px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;
+    background:linear-gradient(92deg,var(--accent),var(--accent2));color:#fff;}
+  .btn:active{transform:scale(.97);}
+  .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line);font-weight:500;}
+  .btn.block{display:block;width:100%;}
+  .btn[disabled]{opacity:.55;cursor:default;}
+
+  /* ---------- saved ---------- */
+  .saved-item{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;margin-bottom:10px;}
+  .saved-item .top{display:flex;gap:8px;align-items:center;margin-bottom:7px;}
+  .saved-item .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .saved-item h4{margin:0 0 5px;font-size:14.5px;letter-spacing:-.2px;}
+  .saved-item p{margin:0;font-size:13px;color:#cfcfda;line-height:1.45;}
+  .saved-item .rm{margin-left:auto;background:none;border:none;color:#5f5f70;font-size:16px;cursor:pointer;padding:2px 4px;line-height:1;}
+
+  /* ---------- settings sheet ---------- */
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:40;align-items:flex-end;justify-content:center;}
+  .sheet.on{display:flex;}
+  .sheet-in{background:#12121a;border-radius:22px 22px 0 0;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;
+    padding:18px 18px 26px;border-top:1px solid var(--line);}
+  .sheet h3{margin:0 0 4px;font-size:17px;}
+  .sheet .sub{margin:0 0 16px;color:var(--muted);font-size:12.5px;line-height:1.5;}
+  label{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600;}
+  input{width:100%;background:#0c0c12;border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:var(--text);
+    font-size:13.5px;font-family:inherit;margin-bottom:14px;}
+  input:focus{outline:none;border-color:#4a4a60;}
+  .note{font-size:11.5px;color:#6d6d80;line-height:1.5;margin:-6px 0 16px;}
+  .stamp-build{font-size:10.5px;color:#4d4d5c;text-align:center;margin-top:14px;letter-spacing:.04em;}
+
+  /* ---------- tabbar ---------- */
+  nav{display:flex;border-top:1px solid var(--line);background:#0b0b11;padding:6px 0 max(6px,env(safe-area-inset-bottom));}
+  nav button{flex:1;background:none;border:none;color:#5f5f70;font-family:inherit;font-size:10.5px;letter-spacing:.03em;
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;}
+  nav button.on{color:var(--text);}
+  nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+  #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#24242f;color:var(--text);
+    padding:10px 16px;border-radius:12px;font-size:12.5px;opacity:0;pointer-events:none;transition:.25s;z-index:60;
+    max-width:88%;text-align:center;line-height:1.4;border:1px solid #33333f;}
+  #toast.on{opacity:1;transform:translate(-50%,0);}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;
+    animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><b>mingle</b><span>never run out of things to say</span></div>
+    <div class="hdr-right">
+      <button class="icon-btn" id="btn-settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section class="view on" id="view-home">
+    <div class="greet">
+      <h1>Who are you talking to?</h1>
+      <p>Pick a room. Swipe right to keep a card, left to skip it.</p>
+    </div>
+    <div class="scroll">
+      <div class="sect">Your decks</div>
+      <div class="cat-grid" id="cat-grid"></div>
+      <div class="sect" style="margin-top:18px">How it works</div>
+      <div class="saved-item" style="border-style:dashed">
+        <p style="font-size:12.5px;color:#9c9cad">Each card gives you one short opener and a couple of follow-ups. Keep the ones that sound like you — they land in <b style="color:#f6f6f8">Saved</b> for the next time you meet the same group.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECK -->
+  <section class="view" id="view-deck">
+    <div class="deckbar">
+      <button class="back" id="btn-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="ttl" id="deck-title">Deck</div>
+      <div class="count" id="deck-count"></div>
+    </div>
+    <div class="person-row">
+      <button class="person-pill" id="btn-person" aria-label="Who you are meeting">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span id="person-label">Add who you’re meeting</span>
+      </button>
+    </div>
+    <div class="chips" id="audience-chips"></div>
+    <div class="deck" id="deck"></div>
+    <div class="controls" id="controls">
+      <button class="rbtn skip" id="btn-skip" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <button class="rbtn keep" id="btn-keep" aria-label="Keep"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
+    </div>
+    <div class="hint" id="deck-hint">swipe the card, or use the buttons</div>
+  </section>
+
+  <!-- SAVED -->
+  <section class="view" id="view-saved">
+    <div class="greet"><h1>Saved cards</h1><p id="saved-sub">Your pocket lines.</p></div>
+    <div class="scroll" id="saved-list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="greet"><h1>Settings</h1><p>Works offline out of the box. Add Supabase to sync and to generate fresh cards with AI.</p></div>
+    <div class="scroll">
+      <label for="f-url">Supabase project URL</label>
+      <input id="f-url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false" />
+      <label for="f-key">Supabase anon key</label>
+      <input id="f-key" placeholder="eyJhbGciOi..." autocomplete="off" spellcheck="false" />
+      <label for="f-loc">Your city</label>
+      <input id="f-loc" placeholder="Melbourne" autocomplete="off" />
+      <p class="note">Used to keep “what’s happening near me” cards local. Nothing else leaves your device except the deck request.</p>
+      <button class="btn block" id="btn-save-settings">Save</button>
+      <button class="btn ghost block" id="btn-test" style="margin-top:10px">Test connection</button>
+      <div class="stamp-build" id="build-stamp"></div>
+    </div>
+  </section>
+
+  <nav>
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Decks</button>
+    <button data-tab="saved"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Saved</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-in">
+    <h3 id="sheet-title">Card</h3>
+    <p class="sub" id="sheet-sub"></p>
+    <div id="sheet-body"></div>
+    <button class="btn ghost block" id="sheet-close" style="margin-top:8px">Close</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   Mingle — conversation starter decks
+   Works offline with the built-in deck. Add Supabase in Settings
+   to sync saves and to generate fresh cards with an LLM.
+   ============================================================ */
+const BUILD = "v1.1.0 · 22 Nov 2026";
+
+const THEMES = {
+  economy: { label: "Economy",   color: "var(--economy)" },
+  fun:     { label: "Fun",       color: "var(--fun)" },
+  sports:  { label: "Sports",    color: "var(--sports)" },
+  local:   { label: "Around you",color: "var(--local)" },
+  other:   { label: "Anything else", color: "var(--other)" }
+};
+
+const CATEGORIES = [
+  { slug:"school-parents",   name:"School Parents",        sub:"Drop-off, pickup, class WhatsApp", mono:"SP", color:"#ff8a5c" },
+  { slug:"tennis-parents",   name:"Tennis Parents",        sub:"Squad, pennant, 7am courts",        mono:"TP", color:"#3ecfa4" },
+  { slug:"basketball-parents", name:"Basketball Parents",  sub:"Stadium mornings, rep teams",       mono:"BP", color:"#6aa9ff" },
+  { slug:"india-melbourne",  name:"Indian Friends",        sub:"Melbourne crew, back home too",     mono:"IN", color:"#f2b544" },
+  { slug:"office-australians", name:"Office & Aussie Friends", sub:"Work mates, neighbours, BBQ",   mono:"OA", color:"#c08cff" },
+  { slug:"someone-new",      name:"Someone New",           sub:"No background, no clue",            mono:"?",  color:"#ff6b8a" }
+];
+
+/* theme, audience (any|men|women), hook, opener, followups */
+const SEED_RAW = [
+  // ---------- SCHOOL PARENTS ----------
+  ["school-parents","economy","any","The book list shock","Did your book list come to a scary number too? Ours felt like a small holiday.",["Do you bother with the second-hand sale?","Half of it never gets opened, right?"]],
+  ["school-parents","economy","women","Fees and the fine print","Have you worked out what the extras add up to this term — camps, excursions, the lot?",["Do you pay upfront or in instalments?","Do they give you a breakdown at the start?"]],
+  ["school-parents","fun","any","School holiday survival","What’s your go-to when the holidays stretch into week two and the ideas run out?",["Are you a museum family or a park family?","Do you do the holiday programs?"]],
+  ["school-parents","sports","any","Which sport this term?","Which sport has your kid landed on this term? Ours changes with whoever’s coaching.",["Saturday mornings or after school?","Do they stick with it or try everything?"]],
+  ["school-parents","sports","men","The Saturday sideline","Are you on the Saturday sideline too? I’m still learning the rules.",["Do you help out with coaching?","Who’s the coach this season?"]],
+  ["school-parents","local","any","The 3:15 run","Are you doing the 3:15 pickup every day? How do you kill the twenty minutes before the gate opens?",["Do you walk or drive in?","Is the coffee at the corner any good?"]],
+  ["school-parents","other","any","New teacher, new rules","Have you met the new teacher yet? I’m still working out what she expects.",["Is homework landing okay at your place?","Do you go to the parent info nights?"]],
+  ["school-parents","other","women","The class WhatsApp","How are you finding the class WhatsApp group? Mine goes off at 10pm.",["Do you mute it or read it all?","Who’s the one parent who knows everything?"]],
+  ["school-parents","fun","any","Birthday party circuit","How many birthday parties are you on this month? I think we’re at four.",["Do you stay or drop and run?","Do you do presents or cash?"]],
+  ["school-parents","economy","any","Uniforms and shoes","How fast is your kid growing out of the uniform? I bought shoes in February and they’re done.",["Do you buy a size up?","Where do you buy them?"]],
+
+  // ---------- TENNIS PARENTS ----------
+  ["tennis-parents","economy","any","What coaching costs now","What’s a term of coaching setting you back? Ours went up again and I nearly fell over.",["Private lessons or squad?","Do you split it with another family?"]],
+  ["tennis-parents","sports","any","Aus Open household","Does the Aus Open take over your house in January, or is it just me?",["Do you ever get to a session at Melbourne Park?","Who do you like watching most?"]],
+  ["tennis-parents","sports","men","Club pennant","Is your kid doing pennant this season? I’m still working out how the grading works.",["Which club are you at?","How many weekends does it take up?"]],
+  ["tennis-parents","sports","women","Doubles partners","Do you play yourself, or are you purely the taxi service like me?",["Is there a social night at your club?","Do you play midweek or weekends?"]],
+  ["tennis-parents","fun","any","The 7am court","How do you survive the 7am court slot? I’ve become a coffee person because of it.",["Do you stay and watch or go for a walk?","How far do you drive for it?"]],
+  ["tennis-parents","local","any","Courts and weather","Do your sessions get washed out much? Ours lose half of winter to the rain.",["Is there an indoor backup?","Do they cancel, or play through it?"]],
+  ["tennis-parents","other","any","Racquets and restrings","How often are you restringing? I feel like we live at the pro shop.",["Do you buy second-hand racquets?","What tension do they string at?"]],
+  ["tennis-parents","economy","any","Tournament weekends","Do you do the tournament weekends away, or is that a whole other budget?",["Which ones are worth the drive?","Do you stay overnight or drive back?"]],
+  ["tennis-parents","fun","any","Junior hype","Does your kid watch the juniors or only the big names? Mine only wants the finals.",["Have you been to a live match together?","Do they have a favourite player?"]],
+  ["tennis-parents","other","any","School and sport","How do you fit training around homework? We’re constantly negotiating.",["Do they train before school?","Do they do anything else on top?"]],
+
+  // ---------- BASKETBALL PARENTS ----------
+  ["basketball-parents","sports","any","NBL or NBA?","Who do you follow — NBL or NBA? I need someone to argue with at the stadium.",["United or Phoenix?","Do you watch the finals?"]],
+  ["basketball-parents","economy","any","Rep team maths","Have you done the rep team maths — fees, travel, the lot? It adds up fast.",["Is it worth it at this age?","Do they fundraise for it?"]],
+  ["basketball-parents","fun","any","The 8am game","How do you handle the 8am game? I’m the one in the car park with a coffee at 7:40.",["Do you bring the whole family?","How early do you leave home?"]],
+  ["basketball-parents","local","any","Stadium coffee","Is the coffee at the stadium getting better, or am I just hoping?",["Where do you go after the game?","Do you eat there or after?"]],
+  ["basketball-parents","sports","men","Who’s the coach","What do you make of the coaching this season? The rotations confuse me.",["Do you help out at training?","Has it changed much from last season?"]],
+  ["basketball-parents","sports","women","Courtside crew","Do you sit courtside or hide in the car? I’ve done both.",["Do you know the other parents yet?","Do you stay for the whole game?"]],
+  ["basketball-parents","other","any","Height jokes","Everyone tells my kid they’ll be tall. Does yours get that too?",["Are they the tallest in the team?","What position do they play?"]],
+  ["basketball-parents","fun","any","Highlight reels","Does your kid watch highlight reels all evening, or is that just mine?",["Do you limit screen time?","Who do they follow?"]],
+  ["basketball-parents","economy","any","Shoes every term","How many pairs of shoes a season? Ours burn through them.",["Do you buy the expensive ones?","Do they wear out or outgrow them first?"]],
+  ["basketball-parents","other","any","Season length","Does your season run into the school holidays too? I lose track.",["Summer comp as well?","When does it actually finish?"]],
+
+  // ---------- INDIAN FRIENDS IN MELBOURNE ----------
+  ["india-melbourne","economy","any","The rate question","Have you refinanced lately? We’re comparing rates and everyone’s got an opinion.",["Fixed or variable?","Did your repayments move much this year?"]],
+  ["india-melbourne","fun","any","Diwali at home","What are you doing for Diwali this year? We’re deciding between hosting and hiding.",["Do you do the full sweets spread?","Are you going to any temple events?"]],
+  ["india-melbourne","fun","any","Dosa hunt","Where’s your go-to for dosa in the west? I’m still looking.",["Any place doing good filter coffee?","Have you tried the new place on the highway?"]],
+  ["india-melbourne","sports","any","India in Australia","Are you going to any of the India matches this summer? I keep refreshing the ticket page.",["Who’s your favourite in the current side?","Test or T20 for you?"]],
+  ["india-melbourne","economy","any","Groceries and the Indian store","Has your Indian grocery bill gone up as much as mine? I nearly put the paneer back.",["Which store do you use?","Do you order online?"]],
+  ["india-melbourne","local","any","Winter survival","How are you handling the Melbourne winter? I’ve started wearing two jackets.",["Do you go away in July?","Any indoor things you do with the kids?"]],
+  ["india-melbourne","other","any","Language at home","Do your kids speak Hindi at home, or has it gone full English?",["Do you send them to language school?","Do they understand but not speak?"]],
+  ["india-melbourne","fun","women","Festive shopping","Where are you getting your festive outfits this year? I’m tired of ordering and returning.",["Any local tailors you trust?","Full outfit or just something small?"]],
+  ["india-melbourne","fun","men","Weekend cricket","Are you still playing weekend cricket, or have you retired like me?",["Any social games around here?","Do you still bowl, or just field?"]],
+  ["india-melbourne","other","any","Visiting parents","Are your parents visiting this year? Ours are already planning what to bring.",["Do they stay long?","How do you handle the jet lag?"]],
+
+  // ---------- OFFICE & AUSSIE FRIENDS ----------
+  ["office-australians","economy","any","Groceries, honestly","Have you noticed the grocery bill lately? I’m buying less and paying more.",["Have you switched to Aldi?","Do you meal plan?"]],
+  ["office-australians","economy","any","The commute","How’s your commute these days — are you back in the office most days?",["Do you drive or take the train?","Is parking still a nightmare?"]],
+  ["office-australians","sports","any","Footy tipping","Are you in the office footy tipping? I need to know who to copy.",["Which team do you follow?","Do you get to any games?"]],
+  ["office-australians","sports","men","Finals talk","Who are you backing this finals season? I’m still learning the rules.",["Do you go to the MCG much?","Do you get down to a game?"]],
+  ["office-australians","sports","women","Cricket summer","Are you a cricket person? I’m told the Boxing Day Test is a bucket list thing.",["Have you been to the MCG?","Do you follow the BBL too?"]],
+  ["office-australians","fun","any","Long weekend plans","Any plans for the long weekend? I’m taking suggestions.",["Do you head to the coast?","Any good day trips from here?"]],
+  ["office-australians","local","any","Something on this weekend","Is there anything good on this weekend? I’ve stopped trusting my feed.",["Have you been to any of the markets?","Any live music worth going to?"]],
+  ["office-australians","other","any","Leave plans","Have you booked your leave for the year yet? I always leave it too late.",["Where are you headed?","One long break or a few short ones?"]],
+  ["office-australians","fun","any","Coffee snobbery","Where do you get your coffee? I’m still being judged for my order.",["Do you have a machine at home?","Flat white or long black?"]],
+  ["office-australians","other","any","Weekend routine","What does your ideal Saturday look like? I’m rebuilding mine.",["Do you do the parkrun thing?","Any hobbies you’ve picked up?"]],
+
+  // ---------- SOMEONE NEW ----------
+  ["someone-new","other","any","How do you know the host?","So how do you know the host? I’m the plus-one who knows nobody.",["Do you work with them?","Have you been to one of these before?"]],
+  ["someone-new","other","any","Best thing this week","What’s been the best part of your week so far? I need a good story.",["Anything planned for the weekend?","What are you into at the moment?"]],
+  ["someone-new","local","any","New to the area?","Have you lived around here long? I’m still finding the good spots.",["What’s the best coffee nearby?","Any hidden gems I should know about?"]],
+  ["someone-new","economy","any","What do you do?","What do you do when you’re not here? Work, study, or something better?",["How did you end up in that?","Is it busy at the moment?"]],
+  ["someone-new","sports","any","Team colours","Do you follow a team? I’m looking for someone to explain the rules to me.",["Footy or cricket?","Do you play anything yourself?"]],
+  ["someone-new","fun","any","Watched anything good?","Watched anything good lately? I’ve run out of things to stream.",["Any podcasts?","Do you read much?"]],
+  ["someone-new","local","any","One thing for a visitor","What’s the one thing you’d tell a visitor to do here?",["Do you get out much on weekends?","What do you do on a free Sunday?"]],
+  ["someone-new","fun","women","Book or show?","Are you a book person or a show person? I need a recommendation.",["What are you into right now?","What was the last one you loved?"]],
+  ["someone-new","fun","men","The weekend build","What are you working on at the moment — house, car, garden, all three?",["Any projects on the go?","How long has it been going?"]],
+  ["someone-new","other","any","The polite exit","I’ve got to find the host — but what’s the one thing I should know about you first?",["Let’s swap numbers, we should continue this.","Do you know anyone here I should meet?"]]
+];
+
+const SEED = SEED_RAW.map((r, i) => ({
+  id: "seed-" + i,
+  category_slug: r[0],
+  theme: r[1],
+  audience: r[2],
+  hook: r[3],
+  opener: r[4],
+  followups: r[5],
+  source: "seed"
+}));
+
+/* ---------------- state ---------------- */
+const cfg = {
+  url: localStorage.getItem("mingle.url") || "",
+  key: localStorage.getItem("mingle.key") || "",
+  location: localStorage.getItem("mingle.location") || "Melbourne"
+};
+const state = {
+  view: "home",
+  cat: null,
+  audience: "any",
+  cards: [],
+  idx: 0,
+  saved: JSON.parse(localStorage.getItem("mingle.saved") || "[]"),
+  person: null,
+  people: JSON.parse(localStorage.getItem("mingle.people") || "[]"),
+  pcards: JSON.parse(localStorage.getItem("mingle.pcards") || "{}")
+};
+
+const $ = (s) => document.querySelector(s);
+const deckEl = $("#deck");
+
+function toast(msg, ms) {
+  const t = $("#toast");
+  t.innerHTML = msg;
+  t.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("on"), ms || 2600);
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const catOf = (slug) => CATEGORIES.find((c) => c.slug === slug) || { name: slug, color: "#888" };
+const isConfigured = () => !!(cfg.url && cfg.key);
+
+/* ---------------- supabase (REST) ---------------- */
+async function sb(path, opts) {
+  opts = opts || {};
+  const res = await fetch(cfg.url.replace(/\/$/, "") + path, {
+    method: opts.method || "GET",
+    headers: Object.assign(
+      { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },
+      opts.prefer ? { Prefer: opts.prefer } : {}
+    ),
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error("Supabase " + res.status + (txt ? ": " + txt.slice(0, 160) : ""));
+  }
+  const t = await res.text();
+  return t ? JSON.parse(t) : null;
+}
+
+async function fetchCardsFromSupabase(slug) {
+  const rows = await sb("/rest/v1/cards?select=*&category_slug=eq." + encodeURIComponent(slug) + "&order=created_at.desc&limit=200");
+  return (rows || []).map((r) => ({
+    id: r.id,
+    category_slug: r.category_slug,
+    theme: r.theme,
+    audience: r.audience || "any",
+    hook: r.hook,
+    opener: r.opener,
+    followups: Array.isArray(r.followups) ? r.followups : [],
+    source: r.source || "db"
+  }));
+}
+
+/* ---------------- rendering ---------------- */
+function renderCats() {
+  $("#cat-grid").innerHTML = CATEGORIES.map((c) => {
+    const n = SEED.filter((s) => s.category_slug === c.slug).length;
+    return '<button class="cat" data-cat="' + c.slug + '">' +
+      '<div class="wash" style="background:radial-gradient(80% 80% at 20% 0%,' + c.color + ',transparent 70%)"></div>' +
+      '<div class="mono" style="background:' + c.color + '">' + c.mono + "</div>" +
+      "<h3>" + c.name + "</h3><p>" + c.sub + " · " + n + " cards</p></button>";
+  }).join("");
+  document.querySelectorAll(".cat").forEach((b) =>
+    b.addEventListener("click", () => loadDeck(b.dataset.cat, true)));
+}
+
+function renderChips() {
+  const opts = [["any", "Anyone"], ["men", "Men"], ["women", "Women"]];
+  $("#audience-chips").innerHTML = opts.map((o) =>
+    '<button class="chip' + (state.audience === o[0] ? " on" : "") + '" data-aud="' + o[0] + '">' + o[1] + "</button>"
+  ).join("");
+  document.querySelectorAll("#audience-chips .chip").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.audience = b.dataset.aud;
+      renderChips();
+      loadDeck(state.cat, true);
+    }));
+}
+
+function cardHTML(c) {
+  const t = THEMES[c.theme] || THEMES.other;
+  return '<div class="theme"><span class="dot" style="background:' + t.color + '"></span>' + t.label +
+    (c.personal ? '<span class="badge">' + esc(c.personName || "For them") + "</span>" : "") + "</div>" +
+    '<div class="body"><h2>' + esc(c.hook) + "</h2>" +
+    '<p class="say">' + esc(c.opener) + "</p></div>" +
+    '<ul class="fu">' + (c.followups || []).slice(0, 3).map((f) => "<li>" + esc(f) + "</li>").join("") + "</ul>" +
+    '<div class="stamp keep">KEEP</div><div class="stamp skip">SKIP</div>';
+}
+
+function renderDeck() {
+  deckEl.innerHTML = "";
+  const total = state.cards.length;
+  $("#deck-count").textContent = state.idx < total ? (state.idx + 1) + " / " + total : total + " / " + total;
+
+  if (state.idx >= total) {
+    deckEl.innerHTML =
+      '<div class="empty"><h3>That’s the whole deck</h3>' +
+      "<p>You’ve been through all " + total + " cards for this group. Restart it, or ask the AI for a fresh batch.</p>" +
+      '<button class="btn" id="btn-gen">Generate 10 more with AI</button>' +
+      '<button class="btn ghost block" style="margin-top:10px" id="btn-restart">Restart deck</button></div>';
+    $("#controls").style.visibility = "hidden";
+    $("#deck-hint").textContent = "";
+    $("#btn-restart").addEventListener("click", () => loadDeck(state.cat, true));
+    $("#btn-gen").addEventListener("click", generateMore);
+    return;
+  }
+  $("#controls").style.visibility = "visible";
+  $("#deck-hint").textContent = "swipe the card, or use the buttons";
+
+  const vis = state.cards.slice(state.idx, state.idx + 3);
+  for (let i = vis.length - 1; i >= 0; i--) {
+    const d = document.createElement("div");
+    d.className = "card" + (i === 0 ? " top" : "");
+    d.dataset.theme = vis[i].theme;
+    d.style.transform = "scale(" + (1 - i * 0.045) + ") translateY(" + i * 13 + "px)";
+    d.style.zIndex = String(10 - i);
+    d.style.opacity = i === 2 ? ".75" : "1";
+    d.innerHTML = cardHTML(vis[i]);
+    deckEl.appendChild(d);
+  }
+  bindDrag();
+}
+
+/* ---------------- swipe ---------------- */
+function bindDrag() {
+  const top = deckEl.querySelector(".card.top");
+  if (!top) return;
+  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false;
+
+  const stampKeep = top.querySelector(".stamp.keep");
+  const stampSkip = top.querySelector(".stamp.skip");
+
+  function down(e) {
+    dragging = true; moved = false;
+    startX = e.clientX; startY = e.clientY;
+    top.style.transition = "none";
+    top.setPointerCapture && top.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    dy = e.clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+    top.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + dx / 20 + "deg)";
+    stampKeep.style.opacity = Math.max(0, Math.min(1, dx / 90));
+    stampSkip.style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  }
+  function up() {
+    if (!dragging) return;
+    dragging = false;
+    top.style.transition = "transform .25s ease, opacity .25s ease";
+    if (dx > 95) return fly(1);
+    if (dx < -95) return fly(-1);
+    top.style.transform = "scale(1)";
+    stampKeep.style.opacity = 0;
+    stampSkip.style.opacity = 0;
+    dx = dy = 0;
+  }
+  function fly(dir) {
+    top.style.transform = "translate(" + dir * 620 + "px," + dy + "px) rotate(" + dir * 22 + "deg)";
+    top.style.opacity = "0";
+    const c = state.cards[state.idx];
+    setTimeout(() => {
+      if (dir > 0) keepCard(c, true); else state.idx++;
+      renderDeck();
+    }, 220);
+  }
+  top.addEventListener("pointerdown", down);
+  top.addEventListener("pointermove", move);
+  top.addEventListener("pointerup", up);
+  top.addEventListener("pointercancel", up);
+  top.addEventListener("pointerleave", (e) => { if (dragging) up(); });
+}
+
+function act(dir) {
+  const top = deckEl.querySelector(".card.top");
+  const c = state.cards[state.idx];
+  if (!c) return;
+  if (top) {
+    top.style.transition = "transform .22s ease, opacity .22s ease";
+    top.style.transform = "translate(" + dir * 620 + "px,0) rotate(" + dir * 22 + "deg)";
+    top.style.opacity = "0";
+  }
+  setTimeout(() => {
+    if (dir > 0) keepCard(c, true); else state.idx++;
+    renderDeck();
+  }, 200);
+}
+
+/* ---------------- saving ---------------- */
+function keepCard(c, announce) {
+  state.idx++;
+  const key = c.id + "|" + c.hook;
+  if (!state.saved.some((s) => s.key === key)) {
+    state.saved.unshift({
+      key: key,
+      id: c.id,
+      hook: c.hook,
+      opener: c.opener,
+      followups: c.followups || [],
+      theme: c.theme,
+      category_slug: c.category_slug,
+      at: new Date().toISOString()
+    });
+    localStorage.setItem("mingle.saved", JSON.stringify(state.saved.slice(0, 300)));
+    if (announce) toast("Saved to your pocket");
+  }
+  if (isConfigured() && c.id && c.id.indexOf("seed-") !== 0) {
+    sb("/rest/v1/saves", { method: "POST", prefer: "return=minimal", body: [{ card_id: c.id }] })
+      .catch((e) => console.warn("save not synced:", e.message));
+  }
+}
+
+/* ---------------- deck loading ---------------- */
+async function loadDeck(slug, reshuffle) {
+  state.cat = slug;
+  state.idx = 0;
+  const cat = catOf(slug);
+  $("#deck-title").textContent = cat.name;
+  showView("deck");
+  renderChips();
+
+  let cards = SEED.filter((c) => c.category_slug === slug);
+  if (isConfigured()) {
+    try {
+      const remote = await fetchCardsFromSupabase(slug);
+      if (remote.length) cards = remote.concat(cards);
+    } catch (e) {
+      toast("Supabase not reachable — using built-in cards. " + e.message, 4200);
+    }
+  }
+  const aud = state.audience;
+  cards = cards.filter((c) => c.audience === "any" || c.audience === aud);
+  if (reshuffle) cards = shuffle(cards);
+
+  // Who you're meeting: their own cards go first, then the deck is re-ordered
+  // around whatever you told us about them (name, background, last meeting).
+  const person = currentPerson(slug);
+  const personal = person ? (state.pcards[person.id] || []) : [];
+  state.cards = personal.concat(scoreForPerson(cards, person));
+  renderPersonPill();
+  renderDeck();
+}
+
+function shuffle(a) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+
+/* ---------------- AI generation (Supabase edge function) ---------------- */
+async function generateMore() {
+  if (!isConfigured()) {
+    openSheet("Connect Supabase to generate cards",
+      "The built-in deck works offline. To have an LLM write fresh cards for this group, add your Supabase URL and anon key in Settings, then deploy the generate-cards function (see README).",
+      '<button class="btn block" id="goto-settings">Open Settings</button>');
+    $("#goto-settings").addEventListener("click", () => { closeSheet(); showView("settings"); });
+    return;
+  }
+  const btn = $("#btn-gen");
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Writing new cards…'; }
+  try {
+    const res = await fetch(cfg.url.replace(/\/$/, "") + "/functions/v1/generate-cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key, Authorization: "Bearer " + cfg.key },
+      body: JSON.stringify({
+        category_slug: state.cat,
+        category_name: catOf(state.cat).name,
+        audience: state.audience,
+        location: cfg.location,
+        count: 10,
+        person: state.person
+          ? { name: state.person.name, background: state.person.background,
+              last_met: state.person.where, last_topic: state.person.topic,
+              id: state.person.remote_id || null }
+          : null
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    const fresh = (data.cards || []).map((c, i) => ({
+      id: "gen-" + Date.now() + "-" + i,
+      category_slug: state.cat,
+      theme: c.theme || "other",
+      audience: c.audience || "any",
+      hook: c.hook,
+      opener: c.opener,
+      followups: c.followups || [],
+      source: "llm",
+      personal: !!state.person,
+      personName: state.person ? state.person.name : null
+    }));
+    if (!fresh.length) throw new Error("No cards came back");
+    if (state.person) {
+      state.pcards[state.person.id] = fresh.concat(state.pcards[state.person.id] || []);
+      persistPcards();
+    }
+    state.cards = fresh.concat(state.cards);
+    state.idx = 0;
+    renderDeck();
+    toast(fresh.length + " new cards added");
+  } catch (e) {
+    toast("Couldn’t generate: " + e.message, 5000);
+    if (btn) { btn.disabled = false; btn.textContent = "Generate 10 more with AI"; }
+  }
+}
+
+/* ============================================================
+   Who you're meeting — name, background, where you met last,
+   what you last spoke about. Cards are rebuilt around it.
+   ============================================================ */
+const deviceKey = () => {
+  let k = localStorage.getItem("mingle.device");
+  if (!k) { k = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mingle.device", k); }
+  return k;
+};
+const peopleFor = (slug) => state.people.filter((p) => p.category_slug === slug);
+// true while the sheet is filled in for someone not saved yet, so saving
+// creates a new person instead of overwriting the last one
+let editingNew = false;
+
+function currentPerson(slug) {
+  if (state.person && state.person.category_slug === slug) return state.person;
+  const lastId = localStorage.getItem("mingle.person." + slug);
+  state.person = state.people.find((p) => p.id === lastId && p.category_slug === slug) || null;
+  return state.person;
+}
+
+function renderPersonPill() {
+  const el = $("#btn-person"), lab = $("#person-label");
+  if (!el || !lab) return;
+  const p = state.person;
+  if (p) {
+    el.classList.add("set");
+    lab.innerHTML = "<b>" + esc(p.name || "Someone") + "</b>" + (p.where ? " · " + esc(p.where) : "") + " · edit";
+  } else {
+    el.classList.remove("set");
+    lab.textContent = "Add who you’re meeting";
+  }
+}
+
+function persistPcards() { localStorage.setItem("mingle.pcards", JSON.stringify(state.pcards)); }
+
+const STOP = new Set(("the and for with from that this about have has are was were you your they them his her hers she him who what when where which will would could should just like really very much more most some any than then there here been being into over under after before again also only same such both each few other our out not can did does doing" + " but its it's im i'm dont don't was weren't wasn't" + " also" + " school" + " kids").split(/\s+/));
+
+function contextTerms(p) {
+  if (!p) return [];
+  const txt = [p.name, p.background, p.where, p.topic].filter(Boolean).join(" ").toLowerCase();
+  return [...new Set(txt.split(/[^a-z0-9']+/).filter((w) => w.length > 3 && !STOP.has(w)))];
+}
+
+// Re-order the deck so cards that touch on what you told us come first.
+function scoreForPerson(cards, p) {
+  const terms = contextTerms(p);
+  if (!terms.length) return cards;
+  return cards
+    .map((c, i) => {
+      const hay = (c.hook + " " + c.opener + " " + (c.followups || []).join(" ")).toLowerCase();
+      let s = 0;
+      terms.forEach((t) => { if (hay.indexOf(t) !== -1) s++; });
+      return { c, s, i };
+    })
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.c);
+}
+
+// Works with no AI and no network: builds cards from what the user typed.
+function buildPersonalCards(p) {
+  const out = [];
+  const name = (p.name || "").trim();
+  const bg = (p.background || "").trim();
+  const where = (p.where || "").trim();
+  const topic = (p.topic || "").trim();
+  const push = (hook, opener, fu) => out.push({
+    id: "p-" + p.id + "-" + out.length,
+    category_slug: p.category_slug, theme: "other", audience: "any",
+    hook, opener, followups: fu, personal: true, personName: name, source: "local"
+  });
+
+  if (where && topic) push("Where you left off",
+    "Last time we were at " + where + " you mentioned " + topic + ". How did that turn out?",
+    ["Is it sorted now?", "What changed since?"]);
+  else if (topic) push("Where you left off",
+    "You mentioned " + topic + " last time — how’s that going?",
+    ["Did it work out the way you hoped?", "What’s next with it?"]);
+  else if (where) push("Where you left off",
+    "We met at " + where + " last time — still doing the same rounds?",
+    ["Do you get there much?", "Who else do you see there?"]);
+
+  if (bg) push("Their world",
+    "You mentioned " + bg + " — what’s that actually like day to day?",
+    ["How did you end up doing that?", "Is it busy at the moment?"]);
+
+  if (name) push("Warm re-open",
+    "Good to see you again, " + name + " — what’s new since we last spoke?",
+    ["How’s the family?", "Anything exciting coming up?"]);
+  else push("Warm re-open",
+    "Good to see you again — what’s new since we last spoke?",
+    ["How’s the week been?", "Anything exciting coming up?"]);
+
+  return out;
+}
+
+function openPersonSheet() {
+  const slug = state.cat;
+  const people = peopleFor(slug);
+  editingNew = false;
+  const cur = currentPerson(slug) || {};
+  const chips = people.length
+    ? '<div class="p-list">' +
+      people.map((p) => '<button class="p-chip' + (cur.id === p.id ? " on" : "") + '" data-pid="' + p.id + '">' + esc(p.name || "Unnamed") + "</button>").join("") +
+      '<button class="p-chip" data-pid="">+ New person</button></div>'
+    : "";
+
+  openSheet("Who are you meeting?",
+    "Tell Mingle who you’re about to talk to — the deck rebuilds around them.",
+    chips +
+    '<label for="p-name">Their name</label>' +
+    '<input id="p-name" placeholder="Ravi" value="' + esc(cur.name || "") + '" autocomplete="off" />' +
+    '<label for="p-bg">Their background</label>' +
+    '<input id="p-bg" placeholder="Nurse, moved from Kerala, two kids at the school" value="' + esc(cur.background || "") + '" autocomplete="off" />' +
+    '<label for="p-where">Where you last met</label>' +
+    '<input id="p-where" placeholder="School pickup, Tuesday" value="' + esc(cur.where || "") + '" autocomplete="off" />' +
+    '<label for="p-topic">What you last spoke about</label>' +
+    '<input id="p-topic" placeholder="Her daughter’s swimming lessons" value="' + esc(cur.topic || "") + '" autocomplete="off" />' +
+    '<button class="btn block" id="p-save">Update my cards</button>' +
+    (isConfigured() ? '<button class="btn ghost block" id="p-ai" style="margin-top:10px">Update with AI</button>' : "") +
+    (cur.id ? '<button class="btn ghost block" id="p-clear" style="margin-top:10px">Forget this person</button>' : "") +
+    '<p class="note" style="margin-top:14px">Cards for this person sit at the top of the deck, and the rest of the deck re-orders around what you write here. It stays on your device unless you tap “Update with AI”.</p>');
+
+  $("#p-save").addEventListener("click", () => savePerson(false));
+  if ($("#p-ai")) $("#p-ai").addEventListener("click", () => savePerson(true));
+  if ($("#p-clear")) $("#p-clear").addEventListener("click", forgetPerson);
+
+  document.querySelectorAll(".p-chip").forEach((b) =>
+    b.addEventListener("click", () => {
+      const pid = b.dataset.pid;
+      if (!pid) {
+        editingNew = true;
+        state.person = null;
+        ["#p-name", "#p-bg", "#p-where", "#p-topic"].forEach((s) => ($(s).value = ""));
+      } else {
+        const p = state.people.find((x) => x.id === pid);
+        editingNew = false;
+        state.person = p;
+        $("#p-name").value = p.name || "";
+        $("#p-bg").value = p.background || "";
+        $("#p-where").value = p.where || "";
+        $("#p-topic").value = p.topic || "";
+      }
+      document.querySelectorAll(".p-chip").forEach((x) => x.classList.toggle("on", x === b));
+    }));
+}
+
+async function savePerson(useAI) {
+  const name = $("#p-name").value.trim();
+  const background = $("#p-bg").value.trim();
+  const where = $("#p-where").value.trim();
+  const topic = $("#p-topic").value.trim();
+  if (!name && !background && !where && !topic) return toast("Add at least a name or a line about them");
+
+  const cur = editingNew ? null : currentPerson(state.cat);
+  editingNew = false;
+  const p = {
+    id: (cur && cur.id) || "p" + Date.now(),
+    remote_id: (cur && cur.remote_id) || null,
+    category_slug: state.cat,
+    name, background, where, topic,
+    audience: state.audience,
+    updated_at: new Date().toISOString()
+  };
+
+  state.people = state.people.filter((x) => x.id !== p.id).concat([p]);
+  state.person = p;
+  localStorage.setItem("mingle.people", JSON.stringify(state.people));
+  localStorage.setItem("mingle.person." + state.cat, p.id);
+
+  // rebuild the personal cards, keeping any AI-written ones
+  const aiCards = (state.pcards[p.id] || []).filter((c) => c.source !== "local");
+  state.pcards[p.id] = buildPersonalCards(p).concat(aiCards);
+  persistPcards();
+
+  syncPerson(p);
+  closeSheet();
+
+  if (useAI) { await generateForPerson(p); return; }
+  await loadDeck(state.cat, false);
+  toast("Cards updated for " + (p.name || "this person"));
+}
+
+async function forgetPerson() {
+  const cur = currentPerson(state.cat);
+  if (cur) {
+    state.people = state.people.filter((x) => x.id !== cur.id);
+    delete state.pcards[cur.id];
+    state.person = null;
+    localStorage.setItem("mingle.people", JSON.stringify(state.people));
+    localStorage.removeItem("mingle.person." + state.cat);
+    persistPcards();
+    if (isConfigured() && cur.remote_id) {
+      sb("/rest/v1/people?id=eq." + cur.remote_id, { method: "DELETE", prefer: "return=minimal" })
+        .catch((e) => console.warn("person not deleted remotely:", e.message));
+    }
+  }
+  closeSheet();
+  await loadDeck(state.cat, false);
+  toast("Person cleared — back to the full deck");
+}
+
+async function syncPerson(p) {
+  if (!isConfigured()) return;
+  try {
+    const rows = await sb("/rest/v1/people", {
+      method: "POST",
+      prefer: "return=representation",
+      body: [{
+        name: p.name, background: p.background, last_met: p.where, last_topic: p.topic,
+        category_slug: p.category_slug, audience: p.audience, device_key: deviceKey()
+      }]
+    });
+    if (rows && rows[0] && rows[0].id) {
+      p.remote_id = rows[0].id;
+      localStorage.setItem("mingle.people", JSON.stringify(state.people));
+    }
+  } catch (e) {
+    console.warn("person not synced:", e.message);
+  }
+}
+
+async function generateForPerson(p) {
+  if (!isConfigured()) {
+    return toast("Add Supabase in Settings to use AI — your typed-in cards still work");
+  }
+  toast('<span class="spin"></span>Writing cards for ' + esc(p.name || "them") + "…", 20000);
+  try {
+    const res = await fetch(cfg.url.replace(/\/$/, "") + "/functions/v1/generate-cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key, Authorization: "Bearer " + cfg.key },
+      body: JSON.stringify({
+        category_slug: p.category_slug,
+        category_name: catOf(p.category_slug).name,
+        audience: state.audience,
+        location: cfg.location,
+        count: 8,
+        person: { name: p.name, background: p.background, last_met: p.where, last_topic: p.topic, id: p.remote_id || null }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    const fresh = (data.cards || []).map((c, i) => ({
+      id: "pgen-" + Date.now() + "-" + i,
+      category_slug: p.category_slug,
+      theme: c.theme || "other",
+      audience: c.audience || "any",
+      hook: c.hook, opener: c.opener, followups: c.followups || [],
+      personal: true, personName: p.name, source: "llm"
+    }));
+    if (!fresh.length) throw new Error("No cards came back");
+    const locals = (state.pcards[p.id] || []).filter((c) => c.source === "local");
+    state.pcards[p.id] = locals.concat(fresh);
+    persistPcards();
+    await loadDeck(p.category_slug, false);
+    toast(fresh.length + " cards written for " + (p.name || "them"));
+  } catch (e) {
+    toast("Couldn’t generate: " + e.message, 5000);
+  }
+}
+
+/* ---------------- saved view ---------------- */
+function renderSaved() {
+  const list = $("#saved-list");
+  $("#saved-sub").textContent = state.saved.length
+    ? state.saved.length + " card" + (state.saved.length === 1 ? "" : "s") + " ready to use."
+    : "Nothing saved yet.";
+  if (!state.saved.length) {
+    list.innerHTML = '<div class="empty"><h3>Empty pocket</h3><p>Swipe a card to the right and it lands here.</p></div>';
+    return;
+  }
+  list.innerHTML = state.saved.map((s, i) => {
+    const t = THEMES[s.theme] || THEMES.other;
+    return '<div class="saved-item"><div class="top">' +
+      '<span class="dot" style="background:' + t.color + '"></span>' +
+      '<span class="tag">' + esc(t.label) + " · " + esc(catOf(s.category_slug).name) + "</span>" +
+      '<button class="rm" data-i="' + i + '" aria-label="Remove">×</button></div>' +
+      "<h4>" + esc(s.hook) + "</h4><p>" + esc(s.opener) + "</p></div>";
+  }).join("");
+  list.querySelectorAll(".rm").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.saved.splice(Number(b.dataset.i), 1);
+      localStorage.setItem("mingle.saved", JSON.stringify(state.saved));
+      renderSaved();
+    }));
+}
+
+/* ---------------- sheet ---------------- */
+function openSheet(title, sub, body) {
+  $("#sheet-title").textContent = title;
+  $("#sheet-sub").textContent = sub;
+  $("#sheet-body").innerHTML = body || "";
+  $("#sheet").classList.add("on");
+}
+function closeSheet() { $("#sheet").classList.remove("on"); }
+
+/* ---------------- navigation ---------------- */
+function showView(v) {
+  state.view = v;
+  ["home", "deck", "saved", "settings"].forEach((k) =>
+    $("#view-" + k).classList.toggle("on", k === v));
+  document.querySelectorAll("nav button").forEach((b) =>
+    b.classList.toggle("on", b.dataset.tab === v || (v === "deck" && b.dataset.tab === "home")));
+  if (v === "saved") renderSaved();
+  if (v === "settings") fillSettings();
+}
+
+function fillSettings() {
+  $("#f-url").value = cfg.url;
+  $("#f-key").value = cfg.key;
+  $("#f-loc").value = cfg.location;
+}
+
+/* ---------------- init ---------------- */
+$("#btn-back").addEventListener("click", () => showView("home"));
+$("#btn-person").addEventListener("click", openPersonSheet);
+$("#btn-skip").addEventListener("click", () => act(-1));
+$("#btn-keep").addEventListener("click", () => act(1));
+$("#btn-settings").addEventListener("click", () => showView("settings"));
+$("#sheet-close").addEventListener("click", closeSheet);
+$("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
+document.querySelectorAll("nav button").forEach((b) =>
+  b.addEventListener("click", () => showView(b.dataset.tab)));
+
+$("#btn-save-settings").addEventListener("click", () => {
+  cfg.url = $("#f-url").value.trim();
+  cfg.key = $("#f-key").value.trim();
+  cfg.location = $("#f-loc").value.trim() || "Melbourne";
+  localStorage.setItem("mingle.url", cfg.url);
+  localStorage.setItem("mingle.key", cfg.key);
+  localStorage.setItem("mingle.location", cfg.location);
+  toast(isConfigured() ? "Connected settings saved" : "Saved — running offline");
+  showView("home");
+});
+
+$("#btn-test").addEventListener("click", async () => {
+  cfg.url = $("#f-url").value.trim();
+  cfg.key = $("#f-key").value.trim();
+  if (!isConfigured()) return toast("Add the URL and anon key first");
+  try {
+    const rows = await sb("/rest/v1/cards?select=id&limit=1");
+    toast("Connected. cards table reachable (" + (rows ? rows.length : 0) + " row sampled)");
+  } catch (e) {
+    toast("Failed: " + e.message, 6000);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (state.view !== "deck") return;
+  if (e.key === "ArrowRight") act(1);
+  if (e.key === "ArrowLeft") act(-1);
+});
+
+$("#build-stamp").textContent = "Mingle " + BUILD + (isConfigured() ? " · Supabase connected" : " · offline deck");
+renderCats();
+renderChips();
+showView("home");
+</script>
+</body>
+</html>
