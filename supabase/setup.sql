@@ -1,6 +1,7 @@
 -- ============================================================
 -- Mingle — one-shot setup. Run this ONE file in the SQL Editor.
--- It creates the tables, policies and the 60 cards. Safe to re-run.
+-- It creates the tables, policies, grants and the 60 cards.
+-- Safe to re-run.
 -- ============================================================
 
 -- ============================================================
@@ -134,6 +135,19 @@ create policy "saves delete own" on public.saves
 drop policy if exists "swipes insert" on public.swipes;
 create policy "swipes insert" on public.swipes
   for insert to anon, authenticated with check (true);
+
+-- ---------- grants ----------
+-- Do not rely on the project's default privileges: state them, so the anon key
+-- (the browser) can read the decks and write only what RLS allows.
+grant usage on schema public to anon, authenticated;
+
+grant select on public.categories, public.cards, public.people to anon, authenticated;
+grant insert, update, delete on public.people to anon, authenticated;
+grant select, insert, update, delete on public.saves, public.swipes to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
+-- belt and braces for tables created later
+alter default privileges in schema public grant select on tables to anon, authenticated;
 
 -- ---------- categories seed ----------
 insert into public.categories (slug, name, blurb, sort) values

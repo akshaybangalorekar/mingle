@@ -295,7 +295,7 @@
    Works offline with the built-in deck. Add Supabase in Settings
    to sync saves and to generate fresh cards with an LLM.
    ============================================================ */
-const BUILD = "v1.2.2 · 1 Dec 2026";
+const BUILD = "v1.2.3 · 1 Dec 2026";
 
 const THEMES = {
   economy: { label: "Economy",   color: "var(--economy)" },
@@ -450,10 +450,13 @@ function explainSupabase(status, body) {
 
   if (code === "PGRST205" || /could not find the table|schema cache/i.test(msg))
     return "Reached Supabase, but the cards table isn’t there yet. Run supabase/setup.sql in the SQL Editor, then test again." + tag;
+  // Postgres 42501 arrives with a 401, so check the code before the status
+  if (code === "42501" || /permission denied|insufficient_privilege|row-level security/i.test(msg))
+    return "The key is fine — the tables exist, but the anon role has no permission on them. Re-run supabase/setup.sql (it now grants access), or run the four GRANT lines it contains." + tag;
   if (status === 401 || /invalid api key|no api key|jwt/i.test(msg))
     return "The key was rejected. Copy the publishable key again from Supabase → Settings → API Keys (not the secret key)." + tag;
-  if (status === 403 || /permission denied|row-level security/i.test(msg))
-    return "The key is valid, but this table won’t let it read. Re-run supabase/setup.sql to restore grants and policies." + tag;
+  if (status === 403)
+    return "Supabase refused the request for this key." + tag;
   if (/failed to fetch|networkerror|load failed|fetch/i.test(msg) || status === 0)
     return "Couldn’t reach " + cfg.url + ". Check the project URL (it ends in .supabase.co)." + tag;
   if (status === 404)
