@@ -272,6 +272,7 @@
       <p class="note">Used to keep “what’s happening near me” cards local. Nothing else leaves your device except the deck request.</p>
       <button class="btn block" id="btn-save-settings">Save</button>
       <button class="btn ghost block" id="btn-test" style="margin-top:10px">Test connection</button>
+      <button class="btn ghost block" id="btn-ai-check" style="margin-top:10px">Check AI setup</button>
       <div class="sect" style="margin-top:24px">AI cards (optional)</div>
       <p class="note" style="margin:0 0 10px">The “Generate more with AI” button at the end of a deck needs one deploy, done once from your project folder:</p>
       <pre class="cmd">supabase functions deploy generate-cards --no-verify-jwt
@@ -304,7 +305,7 @@ supabase secrets set LLM_API_KEY=your-key</pre>
    Works offline with the built-in deck. Add Supabase in Settings
    to sync saves and to generate fresh cards with an LLM.
    ============================================================ */
-const BUILD = "v1.2.4 · 1 Dec 2026";
+const BUILD = "v1.3.0 · 1 Dec 2026";
 
 const THEMES = {
   economy: { label: "Economy",   color: "var(--economy)" },
@@ -739,7 +740,10 @@ async function generateMore() {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    if (!res.ok) {
+      if (btn) { btn.disabled = false; btn.textContent = "Generate 10 more with AI"; }
+      return aiFailed(res.status, data);
+    }
     const fresh = (data.cards || []).map((c, i) => ({
       id: "gen-" + Date.now() + "-" + i,
       category_slug: state.cat,
@@ -762,9 +766,39 @@ async function generateMore() {
     renderDeck();
     toast(fresh.length + " new cards added");
   } catch (e) {
-    toast("Couldn’t generate: " + e.message, 5000);
     if (btn) { btn.disabled = false; btn.textContent = "Generate 10 more with AI"; }
+    aiUnreachable();
   }
+}
+
+/* Every AI failure lands here, on screen, with the fix. */
+function aiFailed(status, data) {
+  const msg = (data && (data.error || data.message)) || "no message from the function";
+  let fix;
+  if (status === 404) {
+    fix = "The generate-cards function isn’t deployed on this project (or has another name). From your project folder:" +
+      '<pre class="cmd">supabase functions deploy generate-cards --no-verify-jwt</pre>';
+  } else if (status === 401 || status === 403) {
+    fix = "The function is deployed but refused the key. Redeploy it with the JWT check off:" +
+      '<pre class="cmd">supabase functions deploy generate-cards --no-verify-jwt</pre>';
+  } else if (/LLM_API_KEY|secret/i.test(msg)) {
+    fix = "The function has no provider key. Set one, then redeploy so the new secret is picked up:" +
+      '<pre class="cmd">supabase secrets set LLM_API_KEY=your-key</pre>';
+  } else if (status >= 500) {
+    fix = "The function ran, but the model call failed. The message above comes from your provider — usually a wrong model name or an empty account." +
+      '<pre class="cmd">supabase secrets set LLM_MODEL=your-model</pre>';
+  } else {
+    fix = "Check the function’s logs:" + '<pre class="cmd">supabase functions logs generate-cards</pre>';
+  }
+  openSheet("AI didn’t run", "HTTP " + status + " — " + msg, fix +
+    '<button class="btn ghost block" id="ai-settings" style="margin-top:6px">Open Settings</button>');
+  if ($("#ai-settings")) $("#ai-settings").addEventListener("click", () => { closeSheet(); showView("settings"); });
+}
+
+function aiUnreachable() {
+  openSheet("AI didn’t run", "The browser couldn’t reach " + cfg.url + "/functions/v1/generate-cards at all.",
+    "That usually means the function isn’t deployed yet, or the request was blocked. Deploy it from your project folder:" +
+    '<pre class="cmd">supabase functions deploy generate-cards --no-verify-jwt</pre>');
 }
 
 /* ============================================================
@@ -1008,7 +1042,7 @@ async function generateForPerson(p) {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    if (!res.ok) return aiFailed(res.status, data);
     const fresh = (data.cards || []).map((c, i) => ({
       id: "pgen-" + Date.now() + "-" + i,
       category_slug: p.category_slug,
@@ -1024,7 +1058,7 @@ async function generateForPerson(p) {
     await loadDeck(p.category_slug, false);
     toast(fresh.length + " cards written for " + (p.name || "them"));
   } catch (e) {
-    toast("Couldn’t generate: " + e.message, 5000);
+    aiUnreachable();
   }
 }
 
@@ -1111,6 +1145,32 @@ $("#btn-test").addEventListener("click", async () => {
     toast("Connected — the cards table is readable (" + rows.length + " row sampled)");
   } catch (e) {
     toast(e.message, 9000);
+  }
+});
+
+$("#btn-ai-check").addEventListener("click", async () => {
+  cfg.url = $("#f-url").value.trim();
+  cfg.key = $("#f-key").value.trim();
+  if (!isConfigured()) return toast("Add the URL and key first");
+  toast('<span class="spin"></span>Checking the function…', 15000);
+  try {
+    const res = await fetch(cfg.url.replace(/\/$/, "") + "/functions/v1/generate-cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key, Authorization: "Bearer " + cfg.key },
+      body: JSON.stringify({ ping: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return aiFailed(res.status, data);
+    if (data.ok && data.key) {
+      toast("AI is ready — function reachable, provider key set, model " + (data.model || "?"), 6000);
+    } else {
+      openSheet("Almost there", "The function is deployed and reachable, but it has no provider key.",
+        "Set the key, then redeploy so the secret is picked up:" +
+        '<pre class="cmd">supabase secrets set LLM_API_KEY=your-key</pre>' +
+        "Model it will use: " + (data.model || "unset"));
+    }
+  } catch (e) {
+    aiUnreachable();
   }
 });
 

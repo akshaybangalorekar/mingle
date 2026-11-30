@@ -104,11 +104,23 @@ function parseCards(raw: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Use POST" }), {
+      status: 405, headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
 
   try {
-    if (!LLM_API_KEY) throw new Error("LLM_API_KEY is not set. Run: supabase secrets set LLM_API_KEY=...");
-
     const body = await req.json().catch(() => ({}));
+
+    // setup check: reports what the function has, without calling the model
+    if (body.ping === true) {
+      return new Response(JSON.stringify({ ok: true, key: !!LLM_API_KEY, model: LLM_MODEL, base: LLM_BASE_URL }), {
+        headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!LLM_API_KEY) throw new Error("LLM_API_KEY is not set. Run: supabase secrets set LLM_API_KEY=...");
     const slug: string = body.category_slug || "someone-new";
     const name: string = body.category_name || slug;
     const audience: string = ["any", "men", "women"].includes(body.audience) ? body.audience : "any";
