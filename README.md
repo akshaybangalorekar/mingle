@@ -89,12 +89,15 @@ The "Generate 10 more with AI" button (shown when a deck runs out) calls a Supab
 npm install -g supabase
 supabase login
 supabase link --project-ref <your-project-ref>
-supabase functions deploy generate-cards
+supabase functions deploy generate-cards --no-verify-jwt
 supabase secrets set LLM_API_KEY=<your key>
 # optional — defaults shown:
 # supabase secrets set LLM_BASE_URL=https://api.sarvam.ai/v1
 # supabase secrets set LLM_MODEL=sarvam-m
 ```
+
+`--no-verify-jwt` matters: the publishable key is not a JWT, so the function's default
+JWT check would reject the call with a 401.
 
 `LLM_BASE_URL` + `LLM_MODEL` are just an OpenAI-compatible `/chat/completions` endpoint, so any
 provider works. **If the function returns a model error, the fix is on your provider account** —

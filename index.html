@@ -180,6 +180,10 @@
     font-size:13.5px;font-family:inherit;margin-bottom:14px;}
   input:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(217,119,87,.12);}
   .note{font-size:11.5px;color:var(--faint);line-height:1.5;margin:-6px 0 16px;}
+  .cmd{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:11px 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.65;color:#4A443B;
+    white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;-webkit-user-select:text;user-select:text;}
+  .linkish{color:var(--accent);text-decoration:none;font-weight:600;}
   .stamp-build{font-size:10.5px;color:var(--faint);text-align:center;margin-top:14px;letter-spacing:.04em;}
 
   /* ---------- tabbar ---------- */
@@ -268,6 +272,11 @@
       <p class="note">Used to keep “what’s happening near me” cards local. Nothing else leaves your device except the deck request.</p>
       <button class="btn block" id="btn-save-settings">Save</button>
       <button class="btn ghost block" id="btn-test" style="margin-top:10px">Test connection</button>
+      <div class="sect" style="margin-top:24px">AI cards (optional)</div>
+      <p class="note" style="margin:0 0 10px">The “Generate more with AI” button at the end of a deck needs one deploy, done once from your project folder:</p>
+      <pre class="cmd">supabase functions deploy generate-cards --no-verify-jwt
+supabase secrets set LLM_API_KEY=your-key</pre>
+      <p class="note">Full steps in the repo: <a class="linkish" href="https://github.com/akshaybangalorekar/mingle#deploy-the-llm-function" target="_blank" rel="noopener">README → Deploy the LLM function</a>.</p>
       <div class="stamp-build" id="build-stamp"></div>
     </div>
   </section>
@@ -295,7 +304,7 @@
    Works offline with the built-in deck. Add Supabase in Settings
    to sync saves and to generate fresh cards with an LLM.
    ============================================================ */
-const BUILD = "v1.2.3 · 1 Dec 2026";
+const BUILD = "v1.2.4 · 1 Dec 2026";
 
 const THEMES = {
   economy: { label: "Economy",   color: "var(--economy)" },
