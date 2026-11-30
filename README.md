@@ -72,8 +72,9 @@ Everything above works offline; the AI button is the only part that needs Supaba
 ## Connect Supabase (sync + AI cards)
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor → New query** → paste `supabase/schema.sql` → Run.
-3. New query again → paste `supabase/seed.sql` → Run. (60 cards land in the database.)
+2. **SQL Editor → New query** → paste `supabase/setup.sql` → Run.
+   That one file creates the tables, policies and the 60 cards. It is safe to run twice.
+   (Prefer it in two steps? `schema.sql` first, then `seed.sql` — in that order.)
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
 5. In the app: **Settings** → paste both → **Save** → **Test connection**.
 
