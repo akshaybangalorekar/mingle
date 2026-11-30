@@ -60,4 +60,4 @@ insert into public.cards (category_slug, theme, audience, hook, opener, followup
   ('someone-new', 'fun', 'women', 'Book or show?', 'Are you a book person or a show person? I need a recommendation.', '["What are you into right now?","What was the last one you loved?"]', 'seed'),
   ('someone-new', 'fun', 'men', 'The weekend build', 'What are you working on at the moment — house, car, garden, all three?', '["Any projects on the go?","How long has it been going?"]', 'seed'),
   ('someone-new', 'other', 'any', 'The polite exit', 'I’ve got to find the host — but what’s the one thing I should know about you first?', '["Let’s swap numbers, we should continue this.","Do you know anyone here I should meet?"]', 'seed')
-on conflict (category_slug, hook) do nothing;
+on conflict do nothing;

@@ -4,8 +4,6 @@
 -- Then run seed.sql to fill the built-in deck.
 -- ============================================================
 
-create extension if not exists pgcrypto;
-
 -- ---------- categories ----------
 create table if not exists public.categories (
   slug        text primary key,
@@ -33,12 +31,6 @@ create table if not exists public.cards (
 create index if not exists cards_category_created_idx
   on public.cards (category_slug, created_at desc);
 
--- one generic hook per category; per-person cards may reuse a hook
--- (the edge function de-dupes by hand, since this index is partial)
-drop index if exists public.cards_category_hook_idx;
-create unique index if not exists cards_category_hook_idx
-  on public.cards (category_slug, hook) where person_id is null;
-
 -- ---------- people (who you're meeting) ----------
 create table if not exists public.people (
   id            uuid primary key default gen_random_uuid(),
@@ -56,6 +48,12 @@ create table if not exists public.people (
 alter table public.cards add column if not exists person_id uuid
   references public.people(id) on delete cascade;
 create index if not exists cards_person_idx on public.cards (person_id);
+
+-- one generic hook per category; per-person cards may reuse a hook
+-- (the edge function de-dupes by hand, since this index is partial)
+drop index if exists public.cards_category_hook_idx;
+create unique index if not exists cards_category_hook_idx
+  on public.cards (category_slug, hook) where person_id is null;
 
 -- ---------- saves (cards the user kept) ----------
 create table if not exists public.saves (
