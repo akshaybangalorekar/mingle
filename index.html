@@ -295,7 +295,7 @@
    Works offline with the built-in deck. Add Supabase in Settings
    to sync saves and to generate fresh cards with an LLM.
    ============================================================ */
-const BUILD = "v1.2.1 · 1 Dec 2026";
+const BUILD = "v1.2.2 · 1 Dec 2026";
 
 const THEMES = {
   economy: { label: "Economy",   color: "var(--economy)" },
@@ -436,19 +436,49 @@ const catOf = (slug) => CATEGORIES.find((c) => c.slug === slug) || { name: slug,
 const isConfigured = () => !!(cfg.url && cfg.key);
 
 /* ---------------- supabase (REST) ---------------- */
+/* Turn a Supabase failure into something that says what to do next. */
+function explainSupabase(status, body) {
+  let code = "", msg = "";
+  try {
+    const j = JSON.parse(body);
+    code = j.code || "";
+    msg = j.message || j.msg || j.error_description || j.error || "";
+  } catch (e) {
+    msg = (body || "").slice(0, 140);
+  }
+  const tag = " [HTTP " + status + (code ? " " + code : "") + "]";
+
+  if (code === "PGRST205" || /could not find the table|schema cache/i.test(msg))
+    return "Reached Supabase, but the cards table isn’t there yet. Run supabase/setup.sql in the SQL Editor, then test again." + tag;
+  if (status === 401 || /invalid api key|no api key|jwt/i.test(msg))
+    return "The key was rejected. Copy the publishable key again from Supabase → Settings → API Keys (not the secret key)." + tag;
+  if (status === 403 || /permission denied|row-level security/i.test(msg))
+    return "The key is valid, but this table won’t let it read. Re-run supabase/setup.sql to restore grants and policies." + tag;
+  if (/failed to fetch|networkerror|load failed|fetch/i.test(msg) || status === 0)
+    return "Couldn’t reach " + cfg.url + ". Check the project URL (it ends in .supabase.co)." + tag;
+  if (status === 404)
+    return "That URL answered but has no /rest/v1 — is this the project URL, not the dashboard URL?" + tag;
+  return "Supabase said: " + (msg || "no message") + tag;
+}
+
 async function sb(path, opts) {
   opts = opts || {};
-  const res = await fetch(cfg.url.replace(/\/$/, "") + path, {
-    method: opts.method || "GET",
-    headers: Object.assign(
-      { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },
-      opts.prefer ? { Prefer: opts.prefer } : {}
-    ),
-    body: opts.body ? JSON.stringify(opts.body) : undefined
-  });
+  let res;
+  try {
+    res = await fetch(cfg.url.replace(/\/$/, "") + path, {
+      method: opts.method || "GET",
+      headers: Object.assign(
+        { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },
+        opts.prefer ? { Prefer: opts.prefer } : {}
+      ),
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+  } catch (e) {
+    throw new Error("Couldn’t reach " + cfg.url + ". Check the project URL (it ends in .supabase.co) and your connection. [network]");
+  }
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
-    throw new Error("Supabase " + res.status + (txt ? ": " + txt.slice(0, 160) : ""));
+    throw new Error(explainSupabase(res.status, txt));
   }
   const t = await res.text();
   return t ? JSON.parse(t) : null;
@@ -1066,9 +1096,9 @@ $("#btn-test").addEventListener("click", async () => {
   if (!isConfigured()) return toast("Add the URL and anon key first");
   try {
     const rows = await sb("/rest/v1/cards?select=id&limit=1");
-    toast("Connected. cards table reachable (" + (rows ? rows.length : 0) + " row sampled)");
+    toast("Connected — the cards table is readable (" + rows.length + " row sampled)");
   } catch (e) {
-    toast("Failed: " + e.message, 6000);
+    toast(e.message, 9000);
   }
 });
 
