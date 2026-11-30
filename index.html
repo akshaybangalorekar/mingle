@@ -260,8 +260,9 @@
     <div class="scroll">
       <label for="f-url">Supabase project URL</label>
       <input id="f-url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false" />
-      <label for="f-key">Supabase anon key</label>
-      <input id="f-key" placeholder="eyJhbGciOi..." autocomplete="off" spellcheck="false" />
+      <label for="f-key">Supabase anon or publishable key</label>
+      <input id="f-key" placeholder="eyJhbGciOi… or sb_publishable_…" autocomplete="off" spellcheck="false" />
+      <p class="note" style="margin-top:-6px">Dashboard → Settings → API Keys. Use the publishable key (or the legacy anon key) — never the secret key.</p>
       <label for="f-loc">Your city</label>
       <input id="f-loc" placeholder="Melbourne" autocomplete="off" />
       <p class="note">Used to keep “what’s happening near me” cards local. Nothing else leaves your device except the deck request.</p>
@@ -294,7 +295,7 @@
    Works offline with the built-in deck. Add Supabase in Settings
    to sync saves and to generate fresh cards with an LLM.
    ============================================================ */
-const BUILD = "v1.2.0 · 30 Nov 2026";
+const BUILD = "v1.2.1 · 1 Dec 2026";
 
 const THEMES = {
   economy: { label: "Economy",   color: "var(--economy)" },
